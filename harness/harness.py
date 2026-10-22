@@ -204,16 +204,20 @@ def _tool_schema() -> dict:
         "doc": {"type": "string"}, "page": {"type": "integer"}, "quote": {"type": "string"}}}
     item = {"type": "object", "required": ["id", "class", "verdict", "action", "confidence", "evidence"],
             "properties": {
-                "id": {"type": "string"}, "class": {"type": "string"}, "variant": {"type": "string"},
-                "invoice_id": {"type": "string"}, "contract_id": {"type": "string"},
-                "period": {"type": "string"}, "credit_type": {"type": "string"},
+                "id": {"type": "string"}, "class": {"type": "string"},
+                # These fields are applicable only to particular finding
+                # classes.  Permit null so OpenAI-compatible providers do not
+                # reject an otherwise valid tool call before normalization.
+                "variant": {"type": ["string", "null"]},
+                "invoice_id": {"type": ["string", "null"]}, "contract_id": {"type": ["string", "null"]},
+                "period": {"type": ["string", "null"]}, "credit_type": {"type": ["string", "null"]},
                 "verdict": {"enum": ["finding", "conflict", "cannot_determine"]},
                 "amount_usd": {"type": ["string", "number", "null"]},
                 "amount_range": {"type": ["array", "null"], "items": {"type": ["string", "number"]}},
                 "deadline": {"type": ["string", "null"]}, "action": {"type": "string"},
                 "confidence": {"type": "number"}, "evidence": {"type": "array", "items": evidence},
                 "missing_doc": {"type": ["object", "null"]},
-                "supersedes": {"type": "array", "items": {"type": "string"}},
+                "supersedes": {"type": ["array", "null"], "items": {"type": "string"}},
                 "retro": {"type": "boolean"}, "learned_at": {"type": ["object", "null"]}}}
     return {"type": "object", "required": ["findings", "portfolio"], "properties": {
         "findings": {"type": "array", "items": item},
@@ -282,7 +286,8 @@ def _call_groq(content: list[dict]) -> dict:
     request = urllib.request.Request(
         "https://api.groq.com/openai/v1/chat/completions",
         data=json.dumps(body).encode("utf-8"),
-        headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}", "Content-Type": "application/json"},
+        headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}", "Content-Type": "application/json",
+                 "Accept": "application/json", "User-Agent": "nova-takehome/1.0"},
         method="POST")
     try:
         with urllib.request.urlopen(request, timeout=540) as response:
