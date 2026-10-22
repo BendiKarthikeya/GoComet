@@ -8,6 +8,8 @@ import json
 import os
 import re
 import sys
+import urllib.error
+import urllib.request
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from email.utils import parsedate_to_datetime
@@ -102,6 +104,26 @@ def _atomic_json(path: Path, value: Any) -> None:
 
 def _load(path: Path, default: Any) -> Any:
     return json.loads(path.read_text()) if path.is_file() else default
+
+
+def _load_dotenv() -> None:
+    """Load local development secrets without adding a runtime dependency.
+
+    The assignment runner provides environment variables directly. This only
+    supports a developer's ignored repository-root ``.env`` and never replaces
+    a variable already supplied by the environment.
+    """
+    env_file = ROOT / ".env"
+    if not env_file.is_file():
+        return
+    for line in env_file.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key, value = key.strip(), value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
 
 
 def _iso_received(msg) -> str:
@@ -202,22 +224,29 @@ def _tool_schema() -> dict:
 
 def _call_auditor(as_of: str, mode: str, docs: list[dict], feedback_items: list[dict],
                   history: list[dict], state: Path) -> dict:
-    try:
-        from anthropic import Anthropic
-    except ImportError as exc:
-        raise RuntimeError("anthropic is not installed; run `make setup`") from exc
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        raise RuntimeError("ANTHROPIC_API_KEY is required for semantic auditing")
-    kwargs: dict[str, Any] = {"api_key": os.environ["ANTHROPIC_API_KEY"], "timeout": 540.0}
-    if os.environ.get("ANTHROPIC_BASE_URL"):
-        kwargs["base_url"] = os.environ["ANTHROPIC_BASE_URL"]
-    client = Anthropic(**kwargs)
+    _load_dotenv()
     context = {"as_of": as_of, "mode": mode, "feedback_envelopes": feedback_items,
                "prior_reports_same_mode": history[-2:]}
     content = _document_content(docs, state)
     content.insert(0, {"type": "text", "text":
         "Audit all documents and call submit_audit_report once. Omit clean items. Context:\n" +
         json.dumps(context, ensure_ascii=False)})
+
+    # Groq is useful for local iteration when a candidate has their own key.
+    # The hidden assignment runner supplies ANTHROPIC_API_KEY and therefore
+    # continues down the Anthropic path below.
+    if not os.environ.get("ANTHROPIC_API_KEY") and os.environ.get("GROQ_API_KEY"):
+        return _call_groq(content)
+    try:
+        from anthropic import Anthropic
+    except ImportError as exc:
+        raise RuntimeError("anthropic is not installed; run `make setup`") from exc
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        raise RuntimeError("set ANTHROPIC_API_KEY for grading or GROQ_API_KEY for local development")
+    kwargs: dict[str, Any] = {"api_key": os.environ["ANTHROPIC_API_KEY"], "timeout": 540.0}
+    if os.environ.get("ANTHROPIC_BASE_URL"):
+        kwargs["base_url"] = os.environ["ANTHROPIC_BASE_URL"]
+    client = Anthropic(**kwargs)
     response = client.messages.create(
         model=os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-5-20250929"), max_tokens=20000,
         temperature=0, system=SYSTEM_PROMPT, messages=[{"role": "user", "content": content}],
@@ -228,6 +257,50 @@ def _call_auditor(as_of: str, mode: str, docs: list[dict], feedback_items: list[
         if getattr(block, "type", None) == "tool_use" and getattr(block, "name", None) == "submit_audit_report":
             return block.input
     raise RuntimeError(f"auditor did not submit a report (stop_reason={response.stop_reason})")
+
+
+def _call_groq(content: list[dict]) -> dict:
+    """Call Groq's OpenAI-compatible endpoint for local development only."""
+    openai_content = []
+    for block in content:
+        if block["type"] == "text":
+            openai_content.append({"type": "text", "text": block["text"]})
+        elif block["type"] == "image":
+            source = block["source"]
+            openai_content.append({"type": "image_url", "image_url": {
+                "url": f"data:{source['media_type']};base64,{source['data']}"}})
+    body = {
+        "model": os.environ.get("GROQ_MODEL", "qwen/qwen3.8-27b"),
+        "messages": [{"role": "system", "content": SYSTEM_PROMPT},
+                     {"role": "user", "content": openai_content}],
+        "temperature": 0.000001,
+        "max_tokens": 16000,
+        "tools": [{"type": "function", "function": {"name": "submit_audit_report",
+                   "description": "Submit the complete grounded audit.", "parameters": _tool_schema()}}],
+        "tool_choice": {"type": "function", "function": {"name": "submit_audit_report"}},
+    }
+    request = urllib.request.Request(
+        "https://api.groq.com/openai/v1/chat/completions",
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}", "Content-Type": "application/json"},
+        method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=540) as response:
+            payload = json.loads(response.read())
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:500]
+        raise RuntimeError(f"Groq API returned HTTP {exc.code}: {detail}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Groq API request failed: {exc.reason}") from exc
+    calls = ((payload.get("choices") or [{}])[0].get("message") or {}).get("tool_calls") or []
+    for call in calls:
+        fn = call.get("function") or {}
+        if fn.get("name") == "submit_audit_report":
+            try:
+                return json.loads(fn["arguments"])
+            except (KeyError, TypeError, json.JSONDecodeError) as exc:
+                raise RuntimeError("Groq returned invalid submit_audit_report arguments") from exc
+    raise RuntimeError("Groq did not call submit_audit_report")
 
 
 def _money(value: Any) -> str | None:
