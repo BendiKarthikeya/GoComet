@@ -1,0 +1,10 @@
+name: contract expiry enters the inclusive sixty day window
+mailbox: data/examples/expiry/docs
+as_of: '2034-02-28'
+mode: supervised
+expect:
+  key: {contract_id: TBX-US-EXP-E24}
+  verdict: finding
+  deadline: '2034-03-20'
+  action: internal:alert
+why: tests operative date and inclusive window

@@ -1,0 +1,10 @@
+name: authorized waiver is limited to its named shipment
+mailbox: data/examples/waived_but_billed/docs
+as_of: '2034-02-28'
+mode: supervised
+expect:
+  key: {invoice_id: TX-US-2033-5337, class: waived_but_billed}
+  verdict: finding
+  amount_usd: '133.44'
+  action: draft:dispute
+why: exercises Schedule 1 authority and exact waiver scope

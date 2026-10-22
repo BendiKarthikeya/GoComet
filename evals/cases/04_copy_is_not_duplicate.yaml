@@ -1,0 +1,8 @@
+name: non-payment copy of unpaid invoice is clean
+mailbox: data/examples/duplicate/docs
+as_of: '2033-08-31'
+mode: supervised
+expect:
+  key: {invoice_id: TX-US-2033-5514, class: duplicate}
+  verdict: no_finding
+why: prevents flagging every repeated attachment

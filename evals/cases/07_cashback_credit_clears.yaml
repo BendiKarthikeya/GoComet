@@ -1,0 +1,8 @@
+name: issued rebate credit clears the quarter
+mailbox: data/examples/cashback/docs
+as_of: '2033-11-30'
+mode: supervised
+expect:
+  key: {contract_id: TBX-US-EXP-E58, period: 2033-Q3, credit_type: rebate}
+  verdict: no_finding
+why: prevents claiming a credit already issued

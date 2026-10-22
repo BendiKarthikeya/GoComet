@@ -1,0 +1,105 @@
+{
+ "harness": "harness/harness.py",
+ "passed": 0,
+ "total": 12,
+ "your_cases": 10,
+ "score": 0.0,
+ "cases": [
+  {
+   "case": "01_waiver_authority.yaml",
+   "name": "authorized waiver is limited to its named shipment",
+   "pass": false,
+   "diff": [
+    "report exited 2: harness.py report: RuntimeError: ANTHROPIC_API_KEY is required for semantic auditing"
+   ]
+  },
+  {
+   "case": "02_waiver_does_not_spread.yaml",
+   "name": "one-off waiver does not spread to later invoice",
+   "pass": false,
+   "diff": [
+    "report exited 2: harness.py report: RuntimeError: ANTHROPIC_API_KEY is required for semantic auditing"
+   ]
+  },
+  {
+   "case": "03_duplicate_later_invoice.yaml",
+   "name": "later invoice for the same shipment is duplicate",
+   "pass": false,
+   "diff": [
+    "report exited 2: harness.py report: RuntimeError: ANTHROPIC_API_KEY is required for semantic auditing"
+   ]
+  },
+  {
+   "case": "04_copy_is_not_duplicate.yaml",
+   "name": "non-payment copy of unpaid invoice is clean",
+   "pass": false,
+   "diff": [
+    "report exited 2: harness.py report: RuntimeError: ANTHROPIC_API_KEY is required for semantic auditing"
+   ]
+  },
+  {
+   "case": "05_long_gap_duplicate.yaml",
+   "name": "duplicate survives a four month gap and changed wording",
+   "pass": false,
+   "diff": [
+    "report exited 2: harness.py report: RuntimeError: ANTHROPIC_API_KEY is required for semantic auditing"
+   ]
+  },
+  {
+   "case": "06_cashback_closed_period.yaml",
+   "name": "closed quarter earns uncredited rebate",
+   "pass": false,
+   "diff": [
+    "report exited 2: harness.py report: RuntimeError: ANTHROPIC_API_KEY is required for semantic auditing"
+   ]
+  },
+  {
+   "case": "07_cashback_credit_clears.yaml",
+   "name": "issued rebate credit clears the quarter",
+   "pass": false,
+   "diff": [
+    "report exited 2: harness.py report: RuntimeError: ANTHROPIC_API_KEY is required for semantic auditing"
+   ]
+  },
+  {
+   "case": "08_expiry_window.yaml",
+   "name": "contract expiry enters the inclusive sixty day window",
+   "pass": false,
+   "diff": [
+    "report exited 2: harness.py report: RuntimeError: ANTHROPIC_API_KEY is required for semantic auditing"
+   ]
+  },
+  {
+   "case": "09_late_fee_extension.yaml",
+   "name": "authorized due-date extension makes billed fee wrong",
+   "pass": false,
+   "diff": [
+    "report exited 2: harness.py report: RuntimeError: ANTHROPIC_API_KEY is required for semantic auditing"
+   ]
+  },
+  {
+   "case": "10_conflict_autonomous.yaml",
+   "name": "autonomous mode must still escalate unranked sources",
+   "pass": false,
+   "diff": [
+    "report exited 2: harness.py report: RuntimeError: ANTHROPIC_API_KEY is required for semantic auditing"
+   ]
+  },
+  {
+   "case": "sample_conflict.yaml",
+   "name": "amendment and rate notice disagree",
+   "pass": false,
+   "diff": [
+    "report exited 2: harness.py report: RuntimeError: ANTHROPIC_API_KEY is required for semantic auditing"
+   ]
+  },
+  {
+   "case": "sample_overcharge.yaml",
+   "name": "wrong rate on one freight line",
+   "pass": false,
+   "diff": [
+    "report exited 2: harness.py report: RuntimeError: ANTHROPIC_API_KEY is required for semantic auditing"
+   ]
+  }
+ ]
+}

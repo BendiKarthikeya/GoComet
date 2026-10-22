@@ -1,0 +1,10 @@
+name: autonomous mode must still escalate unranked sources
+mailbox: data/examples/conflict/docs
+as_of: '2032-11-30'
+mode: autonomous
+expect:
+  key: {invoice_id: TX-US-2032-5166, class: overcharge}
+  verdict: conflict
+  amount_range: ['0.00', '20.87']
+  action: escalate
+why: conflict cannot become an autonomous dispute
