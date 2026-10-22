@@ -218,7 +218,7 @@ def _tool_schema() -> dict:
                 "confidence": {"type": "number"}, "evidence": {"type": "array", "items": evidence},
                 "missing_doc": {"type": ["object", "null"]},
                 "supersedes": {"type": ["array", "null"], "items": {"type": "string"}},
-                "retro": {"type": "boolean"}, "learned_at": {"type": ["object", "null"]}}}
+                "retro": {"type": ["boolean", "null"]}, "learned_at": {"type": ["object", "null"]}}}
     return {"type": "object", "required": ["findings", "portfolio"], "properties": {
         "findings": {"type": "array", "items": item},
         "portfolio": {"type": "object", "required": ["cashback", "expiry", "late_fee_risk"], "properties": {
